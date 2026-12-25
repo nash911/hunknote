@@ -68,8 +68,17 @@ def build_compose_prompt(
         relationships_text = format_relationships_for_llm(file_relationships)
 
     # Count stats
-    total_files = len([f for f in file_diffs if not f.is_binary])
+    total_files = len([f for f in file_diffs if f.hunks or not f.is_binary])
     total_hunks = sum(len(f.hunks) for f in file_diffs)
+
+    whole_file_rule = ""
+    if any(h.index_entries is not None for f in file_diffs for h in f.hunks):
+        whole_file_rule = (
+            "\n8. Entries marked \"whole file\" (lock files, binaries, documents, deletions, "
+            "renames) are complete files: assign each one to exactly ONE commit and never "
+            "leave one out. Put a lock file with the manifest change it belongs to, and a "
+            "deletion with the change that made the file unnecessary"
+        )
 
     prompt = f"""Split the following changes into a clean commit stack.
 
@@ -123,7 +132,7 @@ The type and scope are already separate JSON fields — do NOT repeat them insid
 4. Keep new file hunks together in one commit
 5. Order: infrastructure → features → tests → docs
 6. Use appropriate commit type based on changes
-7. If a change in one file requires a corresponding change in another file to keep the codebase valid (e.g., changing a default and updating its tests, renaming a function and updating call sites, modifying an interface and its implementations), those hunks MUST be in the same commit — never leave the codebase in a broken state
+7. If a change in one file requires a corresponding change in another file to keep the codebase valid (e.g., changing a default and updating its tests, renaming a function and updating call sites, modifying an interface and its implementations), those hunks MUST be in the same commit — never leave the codebase in a broken state{whole_file_rule}
 
 Output ONLY the JSON object:"""
 

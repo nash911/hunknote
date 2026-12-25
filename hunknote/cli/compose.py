@@ -104,16 +104,18 @@ def compose_command(
         invalidate_compose_cache,
     )
     from hunknote.compose import (
-        parse_unified_diff,
         build_hunk_inventory,
         validate_plan,
         try_correct_hunk_ids,
+        assign_missing_hunks,
         build_commit_patch,
+        collect_index_entries,
         build_compose_prompt,
         build_compose_retry_prompt,
         create_snapshot,
         restore_from_snapshot,
         execute_commit,
+        find_uncommitted_files,
         cleanup_temp_files,
         ComposePlan,
         ComposeExecutionError,
@@ -191,40 +193,9 @@ def compose_command(
             typer.echo("Stage your changes first with: git add <files>", err=True)
             raise typer.Exit(0)
 
-        # Get ignore patterns from config
-        ignore_patterns = get_ignore_patterns(repo_root)
-
-        # Filter out files matching ignore patterns
-        files_to_include = [
-            f for f in staged_files
-            if not _should_exclude_file(f, ignore_patterns)
-        ]
-
-        if not files_to_include:
-            typer.echo("No staged changes to compose (all staged files are in ignore list).", err=True)
-            typer.echo("Check your .hunknote/config.yaml ignore patterns.", err=True)
-            raise typer.Exit(0)
-
-        # Get diff of staged changes only for non-ignored files
-        diff_result = subprocess.run(
-            ["git", "diff", "--cached", "--patch", "--"] + files_to_include,
-            capture_output=True,
-            text=True,
-            cwd=repo_root,
-        )
-        if diff_result.returncode != 0:
-            typer.echo(f"Failed to get diff: {diff_result.stderr}", err=True)
-            raise typer.Exit(1)
-
-        diff_output = diff_result.stdout
-
-        if not diff_output.strip():
-            typer.echo("No staged changes to compose.", err=True)
-            typer.echo("Stage your changes first with: git add <files>", err=True)
-            raise typer.Exit(0)
-
-        # Parse diff
-        file_diffs, parse_warnings = parse_unified_diff(diff_output)
+        # Collect everything that is staged. Files on the ignore list are included
+        # as whole files, but their content is not sent to the LLM.
+        file_diffs = collect_staged_changes(repo_root, get_ignore_patterns(repo_root))
 
         if not file_diffs:
             typer.echo("No parseable changes found.", err=True)
@@ -237,8 +208,9 @@ def compose_command(
         style_config = get_effective_style_config()
         effective_profile = override_style or style_config.profile
 
-        # Compute cache hash from diff + style + max_commits
-        cache_input = f"{diff_output}|style={effective_profile.value}|max_commits={max_commits}"
+        # Compute cache hash from hunks + style + max_commits (IDs include a content hash)
+        hunk_key = "\n".join(f"{h.id} {h.file_path} {h.header}" for h in inventory.values())
+        cache_input = f"{hunk_key}|style={effective_profile.value}|max_commits={max_commits}"
         current_hash = compute_context_hash(cache_input)
 
         # Get or load plan
@@ -342,7 +314,7 @@ def compose_command(
                 plan = ComposePlan(**plan_data)
 
                 # Save to cache
-                changed_files = [f.file_path for f in file_diffs if not f.is_binary]
+                changed_files = [f.file_path for f in file_diffs if f.hunks]
                 save_compose_cache(
                     repo_root=repo_root,
                     context_hash=current_hash,
@@ -427,7 +399,7 @@ def compose_command(
             typer.echo(f"  Total hunks: {len(inventory)}", err=True)
             binary_count = len([f for f in file_diffs if f.is_binary])
             if binary_count > 0:
-                typer.echo(f"  Binary files skipped: {binary_count}", err=True)
+                typer.echo(f"  Binary files (committed whole): {binary_count}", err=True)
             new_files = len([f for f in file_diffs if f.is_new_file])
             if new_files > 0:
                 typer.echo(f"  New files: {new_files}", err=True)
@@ -445,7 +417,7 @@ def compose_command(
                 elif f.is_deleted_file:
                     status = " (deleted)"
                 elif f.is_binary:
-                    status = " (binary, skipped)"
+                    status = " (binary, whole file)"
 
                 # Get hunk IDs for this file
                 hunk_ids = [h.id for h in f.hunks]
@@ -477,9 +449,9 @@ def compose_command(
             typer.echo("", err=True)
 
             # Warnings
-            if parse_warnings:
+            if plan.warnings:
                 typer.echo("Warnings:", err=True)
-                for warning in parse_warnings:
+                for warning in plan.warnings:
                     typer.echo(f"  - {warning}", err=True)
                 typer.echo("", err=True)
 
@@ -499,7 +471,7 @@ def compose_command(
         # If corrections were made and this is a freshly generated plan,
         # re-save the cache and hunk IDs with the corrected plan
         if corrections_made > 0 and not plan_from_cache and not from_plan:
-            changed_files = [f.file_path for f in file_diffs if not f.is_binary]
+            changed_files = [f.file_path for f in file_diffs if f.hunks]
             save_compose_cache(
                 repo_root=repo_root,
                 context_hash=current_hash,
@@ -576,7 +548,7 @@ def compose_command(
                     retry_stats.append(retry_stat)
 
                     # Update cache with the corrected plan (including retry stats)
-                    changed_files = [f.file_path for f in file_diffs if not f.is_binary]
+                    changed_files = [f.file_path for f in file_diffs if f.hunks]
                     save_compose_cache(
                         repo_root=repo_root,
                         context_hash=current_hash,
@@ -635,6 +607,35 @@ def compose_command(
                 typer.echo("Note: Using plan from file. The provided plan has invalid hunk IDs.", err=True)
             raise typer.Exit(1)
 
+        # Everything staged must be committed, so add whatever the plan left out
+        added_hunks = assign_missing_hunks(plan, inventory, max_commits)
+        if added_hunks:
+            added_files = dict.fromkeys(inventory[h].file_path for h in added_hunks)
+            typer.echo(
+                f"Added staged changes missing from the plan: {', '.join(added_files)}",
+                err=True,
+            )
+            if not from_plan:
+                save_compose_cache(
+                    repo_root=repo_root,
+                    context_hash=current_hash,
+                    plan_json=json.dumps(plan.model_dump(), indent=2),
+                    model=llm_model,
+                    input_tokens=llm_input_tokens,
+                    output_tokens=llm_output_tokens,
+                    changed_files=[f.file_path for f in file_diffs],
+                    total_hunks=len(inventory),
+                    num_commits=len(plan.commits),
+                    style=effective_profile.value,
+                    max_commits=max_commits,
+                    file_relationships_text=file_relationships_text or None,
+                    retry_count=retry_count,
+                    retry_stats=retry_stats,
+                    thinking_tokens=llm_thinking_tokens,
+                )
+                hunk_ids_data = _build_hunk_ids_data(inventory, file_diffs, plan)
+                save_compose_hunk_ids(repo_root, hunk_ids_data)
+
         # Print plan
         typer.echo("")
         typer.echo("=" * 60)
@@ -643,7 +644,7 @@ def compose_command(
         typer.echo("=" * 60)
 
         # Print warnings
-        for warning in plan.warnings + parse_warnings:
+        for warning in plan.warnings:
             typer.echo(f"Warning: {warning}", err=True)
 
         # Print commit summaries
@@ -757,7 +758,9 @@ def compose_command(
                 # Build patch for this commit
                 patch_content = build_commit_patch(planned_commit, inventory, file_diffs)
 
-                if not patch_content.strip():
+                index_entries = collect_index_entries(planned_commit, inventory)
+
+                if not patch_content.strip() and not index_entries:
                     raise ComposeExecutionError(f"Empty patch for commit {planned_commit.id}")
 
                 # Convert to ExtendedCommitJSON for rendering
@@ -787,11 +790,21 @@ def compose_command(
                 )
 
                 # Execute commit
-                execute_commit(repo_root, planned_commit, patch_content, message, pid, debug)
+                execute_commit(repo_root, planned_commit, patch_content, message, pid, debug,
+                               index_entries=index_entries)
                 commits_created += 1
 
             typer.echo("")
             typer.echo(f"Successfully created {commits_created} commit(s)!", err=True)
+
+            # Check that the commits add up to exactly what was staged
+            differing = find_uncommitted_files(repo_root, snapshot)
+            if differing:
+                typer.echo(
+                    "Warning: these files differ from what you staged "
+                    f"(a commit hook may have changed them): {', '.join(differing)}",
+                    err=True,
+                )
 
             # Show git log of new commits
             log_result = subprocess.run(

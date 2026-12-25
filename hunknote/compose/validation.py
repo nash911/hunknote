@@ -4,12 +4,16 @@ Contains:
 - PlanValidationError: Exception for validation errors
 - validate_plan: Validate a compose plan against the hunk inventory
 - try_correct_hunk_ids: Attempt to correct hallucinated hunk IDs
+- assign_missing_hunks: Add hunks the plan left out, so nothing staged is lost
 """
 
 import re
 from typing import Optional
 
-from hunknote.compose.models import ComposePlan, HunkRef
+from hunknote.compose.models import ComposePlan, HunkRef, PlannedCommit
+
+
+_UNASSIGNED_WARNING = "Unassigned hunks:"
 
 
 class PlanValidationError(Exception):
@@ -176,9 +180,68 @@ def validate_plan(
     if unassigned:
         # This is a warning, not an error
         plan.warnings.append(
-            f"Unassigned hunks: {', '.join(sorted(unassigned)[:5])}"
+            f"{_UNASSIGNED_WARNING} {', '.join(sorted(unassigned)[:5])}"
             + (f" and {len(unassigned) - 5} more" if len(unassigned) > 5 else "")
         )
 
     return errors
 
+
+
+def assign_missing_hunks(
+    plan: ComposePlan, inventory: dict[str, HunkRef], max_commits: int
+) -> list[str]:
+    """Assign every hunk the plan left out, so that all staged changes are committed.
+
+    A hunk joins the last commit that already touches its file. The rest go into a
+    final commit of their own, or into the last commit if the plan is full.
+
+    Args:
+        plan: A valid compose plan (modified in place)
+        inventory: Dictionary of hunk ID to HunkRef
+        max_commits: Maximum allowed commits
+
+    Returns:
+        List of hunk IDs that were added to the plan
+    """
+    assigned = {hunk_id for commit in plan.commits for hunk_id in commit.hunks}
+    missing = [hunk_id for hunk_id in inventory if hunk_id not in assigned]
+    if not missing:
+        return []
+
+    commit_by_file: dict[str, PlannedCommit] = {}
+    for commit in plan.commits:
+        for hunk_id in commit.hunks:
+            if hunk_id in inventory:
+                commit_by_file[inventory[hunk_id].file_path] = commit
+
+    leftover = []
+    for hunk_id in missing:
+        commit = commit_by_file.get(inventory[hunk_id].file_path)
+        if commit:
+            commit.hunks.append(hunk_id)
+        else:
+            leftover.append(hunk_id)
+
+    if leftover and plan.commits and len(plan.commits) >= max_commits:
+        plan.commits[-1].hunks.extend(leftover)
+    elif leftover:
+        files = list(dict.fromkeys(inventory[hunk_id].file_path for hunk_id in leftover))
+        title = f"Update {files[0]}" if len(files) == 1 else f"Update {len(files)} remaining files"
+        used_ids = {commit.id for commit in plan.commits}
+        number = len(plan.commits) + 1
+        while f"C{number}" in used_ids:
+            number += 1
+        plan.commits.append(
+            PlannedCommit(
+                id=f"C{number}",
+                type="chore",
+                title=title,
+                bullets=[f"Update {path}" for path in files],
+                hunks=leftover,
+            )
+        )
+
+    # The hunks are assigned now, so the warning no longer applies
+    plan.warnings = [w for w in plan.warnings if not w.startswith(_UNASSIGNED_WARNING)]
+    return missing

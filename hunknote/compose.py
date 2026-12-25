@@ -32,8 +32,10 @@ from hunknote.compose import (
     PlanValidationError,
     validate_plan,
     try_correct_hunk_ids,
+    assign_missing_hunks,
     # Patch
     build_commit_patch,
+    collect_index_entries,
     # Prompt
     COMPOSE_SYSTEM_PROMPT,
     COMPOSE_RETRY_SYSTEM_PROMPT,
@@ -44,6 +46,7 @@ from hunknote.compose import (
     ComposeSnapshot,
     create_snapshot,
     execute_commit,
+    find_uncommitted_files,
     restore_from_snapshot,
     # Cleanup
     cleanup_temp_files,
@@ -65,8 +68,10 @@ __all__ = [
     "PlanValidationError",
     "validate_plan",
     "try_correct_hunk_ids",
+    "assign_missing_hunks",
     # Patch
     "build_commit_patch",
+    "collect_index_entries",
     # Prompt
     "COMPOSE_SYSTEM_PROMPT",
     "COMPOSE_RETRY_SYSTEM_PROMPT",
@@ -78,6 +83,7 @@ __all__ = [
     "create_snapshot",
     "restore_from_snapshot",
     "execute_commit",
+    "find_uncommitted_files",
     # Cleanup
     "cleanup_temp_files",
 ]
