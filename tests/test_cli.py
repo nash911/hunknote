@@ -3,6 +3,8 @@
 import json
 from unittest.mock import MagicMock
 
+import pytest
+import typer
 from typer.testing import CliRunner
 
 from hunknote.cli import app
@@ -141,6 +143,7 @@ class TestMainCommand:
         from hunknote.git_ctx import NoStagedChangesError
 
         mocker.patch("hunknote.cli.main.get_repo_root", return_value=temp_dir)
+        mocker.patch("hunknote.cli.main.get_staged_hash", return_value="staged123")
         mocker.patch(
             "hunknote.cli.main.build_context_bundle",
             side_effect=NoStagedChangesError("No staged changes")
@@ -157,6 +160,7 @@ class TestMainCommand:
         from hunknote.llm.base import MissingAPIKeyError
 
         mocker.patch("hunknote.cli.main.get_repo_root", return_value=temp_dir)
+        mocker.patch("hunknote.cli.main.get_staged_hash", return_value="staged123")
         mocker.patch("hunknote.cli.main.build_context_bundle", return_value="context")
         mocker.patch("hunknote.cli.main.compute_context_hash", return_value="hash")
         mocker.patch("hunknote.cli.main.get_status", return_value="## main")
@@ -177,6 +181,7 @@ class TestMainCommand:
     def test_uses_cached_message(self, mocker, temp_dir):
         """Test that cached message is used when valid."""
         mocker.patch("hunknote.cli.main.get_repo_root", return_value=temp_dir)
+        mocker.patch("hunknote.cli.main.get_staged_hash", return_value="staged123")
         mocker.patch("hunknote.cli.main.build_context_bundle", return_value="context")
         mocker.patch("hunknote.cli.main.compute_context_hash", return_value="hash")
         mocker.patch("hunknote.cli.main.get_status", return_value="## main")
@@ -196,6 +201,7 @@ class TestMainCommand:
     def test_regenerate_flag_bypasses_cache(self, mocker, temp_dir):
         """Test that --regenerate flag bypasses cache."""
         mocker.patch("hunknote.cli.main.get_repo_root", return_value=temp_dir)
+        mocker.patch("hunknote.cli.main.get_staged_hash", return_value="staged123")
         mocker.patch("hunknote.cli.main.build_context_bundle", return_value="context")
         mocker.patch("hunknote.cli.main.compute_context_hash", return_value="hash")
         mocker.patch("hunknote.cli.main.get_status", return_value="## main")
@@ -429,6 +435,7 @@ class TestDebugFlag:
         )
 
         mocker.patch("hunknote.cli.main.get_repo_root", return_value=temp_dir)
+        mocker.patch("hunknote.cli.main.get_staged_hash", return_value="staged123")
         mocker.patch("hunknote.cli.main.build_context_bundle", return_value="context")
         mocker.patch("hunknote.cli.main.compute_context_hash", return_value="hash")
         mocker.patch("hunknote.cli.main.get_status", return_value="## main")
@@ -949,10 +956,47 @@ class TestGetCurrentBranchSafe:
 class TestFindEditor:
     """Tests for _find_editor helper function."""
 
-    def test_prefers_gedit(self, mocker):
-        """Test that gedit is preferred if available."""
+    @pytest.mark.parametrize("config, env, expected", [
+        ("vim", "nano", ["vim"]),
+        (None, "vim", ["vim"]),
+        ("", "vim", ["vim"]),
+        ("  ", "vim", ["vim"]),
+        ("code --wait", None, ["code", "--wait"]),
+        (None, "code --wait", ["code", "--wait"]),
+        ("'/opt/my editor/run' -n", None, ["/opt/my editor/run", "-n"]),
+        ("gedit", None, ["gedit", "--wait"]),
+        ("gedit --wait", None, ["gedit", "--wait"]),
+        (None, "/usr/bin/gedit", ["/usr/bin/gedit", "--wait"]),
+        ("it's-broken", None, ["it's-broken"]),
+    ])
+    def test_setting_then_env_var_win_over_gedit(self, mocker, config, env, expected):
+        """The editor setting comes first, then $EDITOR, even if gedit is installed."""
+        from hunknote import global_config
         from hunknote.cli.utils import find_editor
 
+        if config is not None:
+            global_config.set_editor_preference(config)
+        mocker.patch("shutil.which", return_value="/usr/bin/gedit")
+        mocker.patch.dict("os.environ", {"EDITOR": env} if env else {}, clear=True)
+
+        assert find_editor() == expected
+
+    def test_missing_editor_is_reported(self, temp_dir):
+        """An editor setting that is not installed gives a clear error."""
+        from hunknote import global_config
+        from hunknote.cli.utils import find_editor, open_editor
+
+        global_config.set_editor_preference("no-such-editor-xyz --wait")
+        assert find_editor() == ["no-such-editor-xyz", "--wait"]
+
+        with pytest.raises(typer.Exit):
+            open_editor(temp_dir / "msg.txt")
+
+    def test_falls_back_to_gedit(self, mocker):
+        """Test that gedit is used if no editor is set."""
+        from hunknote.cli.utils import find_editor
+
+        mocker.patch.dict("os.environ", {}, clear=True)
         mocker.patch("shutil.which", return_value="/usr/bin/gedit")
 
         editor = find_editor()
@@ -1149,9 +1193,11 @@ class TestCommitSubcommandExecution:
             staged_files=["file.py"],
             original_message="Test commit message",
             diff_preview="diff preview",
+            staged_hash="staged123",
         )
 
         mocker.patch("hunknote.cli.commit.get_repo_root", return_value=temp_dir)
+        mocker.patch("hunknote.cli.commit.get_staged_hash", return_value="staged123")
         mocker.patch("hunknote.cli.commit.load_cache_metadata", return_value=mock_metadata)
         mocker.patch("hunknote.cli.commit.load_cached_message", return_value="Test commit message\n\n- Change 1")
         mocker.patch("hunknote.cli.commit.get_message_file", return_value=temp_dir / "msg.txt")
@@ -1176,12 +1222,14 @@ class TestCommitSubcommandExecution:
             staged_files=["file.py"],
             original_message="Test commit message",
             diff_preview="diff preview",
+            staged_hash="staged123",
         )
 
         msg_file = temp_dir / "msg.txt"
         msg_file.write_text("Test commit message\n\n- Change 1")
 
         mocker.patch("hunknote.cli.commit.get_repo_root", return_value=temp_dir)
+        mocker.patch("hunknote.cli.commit.get_staged_hash", return_value="staged123")
         mocker.patch("hunknote.cli.commit.load_cache_metadata", return_value=mock_metadata)
         mocker.patch("hunknote.cli.commit.load_cached_message", return_value="Test commit message\n\n- Change 1")
         mocker.patch("hunknote.cli.commit.get_message_file", return_value=msg_file)
@@ -1217,6 +1265,7 @@ class TestMainCommandErrorHandling:
         from hunknote.llm.base import LLMError
 
         mocker.patch("hunknote.cli.main.get_repo_root", return_value=temp_dir)
+        mocker.patch("hunknote.cli.main.get_staged_hash", return_value="staged123")
         mocker.patch("hunknote.cli.main.build_context_bundle", return_value="context")
         mocker.patch("hunknote.cli.main.compute_context_hash", return_value="hash")
         mocker.patch("hunknote.cli.main.get_status", return_value="## main")
@@ -1276,6 +1325,7 @@ class TestMainCommandScopeOverrides:
         )
 
         mocker.patch("hunknote.cli.main.get_repo_root", return_value=temp_dir)
+        mocker.patch("hunknote.cli.main.get_staged_hash", return_value="staged123")
         mocker.patch("hunknote.cli.main.build_context_bundle", return_value="context")
         mocker.patch("hunknote.cli.main.compute_context_hash", return_value="hash")
         mocker.patch("hunknote.cli.main.get_status", return_value="## main")

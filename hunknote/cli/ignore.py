@@ -2,6 +2,7 @@
 
 import typer
 
+from hunknote import global_config
 from hunknote.git_ctx import GitError, get_repo_root
 from hunknote.user_config import (
     add_ignore_pattern,
@@ -15,6 +16,14 @@ ignore_app = typer.Typer(
     help="Manage ignore patterns in .hunknote/config.yaml",
     add_completion=False,
 )
+
+
+def _note_global_pattern(pattern: str) -> None:
+    """Say so if a pattern is still ignored through the global config."""
+    if pattern in global_config.get_default_ignore_patterns():
+        typer.echo(
+            f"{pattern} is still ignored by default_ignore in ~/.hunknote/config.yaml.", err=True
+        )
 
 
 @ignore_app.command("list")
@@ -34,6 +43,15 @@ def ignore_list() -> None:
         else:
             typer.echo("  (no patterns configured)")
         typer.echo()
+
+        global_patterns = global_config.get_default_ignore_patterns()
+        if global_patterns:
+            typer.echo("From default_ignore in ~/.hunknote/config.yaml (all repositories):")
+            typer.echo()
+            for pattern in global_patterns:
+                typer.echo(f"  - {pattern}")
+            typer.echo()
+
         typer.echo("These files are excluded from the diff sent to the LLM.")
 
     except GitError as e:
@@ -79,8 +97,10 @@ def ignore_remove(
 
         if remove_ignore_pattern(repo_root, pattern):
             typer.echo(f"Removed ignore pattern: {pattern}")
+            _note_global_pattern(pattern)
         else:
             typer.echo(f"Pattern not found: {pattern}", err=True)
+            _note_global_pattern(pattern)
             raise typer.Exit(1)
 
     except GitError as e:

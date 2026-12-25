@@ -3,6 +3,7 @@
 import difflib
 import hashlib
 import os
+import shlex
 import shutil
 import subprocess
 from datetime import datetime
@@ -75,26 +76,45 @@ def get_current_branch_safe() -> str:
         return "unknown"
 
 
+def _parse_editor_command(editor: Optional[str]) -> list[str]:
+    """Split an editor setting such as "code --wait" into command parts.
+
+    Args:
+        editor: The setting, or None if it is not set.
+
+    Returns:
+        List of command parts. Empty if there is no usable setting.
+    """
+    try:
+        command = shlex.split(str(editor or ""))
+    except ValueError:  # Unbalanced quotes
+        return [str(editor)]
+    # Without --wait, gedit can return before the message has been edited
+    if command and Path(command[0]).name == "gedit" and "--wait" not in command:
+        command.append("--wait")
+    return command
+
+
 def find_editor() -> list[str]:
     """Find an available text editor.
 
     Preference order:
-    1. gedit --wait (if gedit is available)
+    1. 'editor' setting in ~/.hunknote/config.yaml
     2. $EDITOR environment variable
-    3. nano as fallback
+    3. gedit --wait (if gedit is available)
+    4. nano, then vi
 
     Returns:
         List of command parts to run the editor.
     """
-    # Try gedit first
+    for editor in (global_config.get_editor_preference(), os.environ.get("EDITOR")):
+        command = _parse_editor_command(editor)
+        if command:
+            return command
+
     # noinspection PyArgumentList
     if shutil.which("gedit"):
         return ["gedit", "--wait"]
-
-    # Try $EDITOR
-    editor = os.environ.get("EDITOR")
-    if editor:
-        return [editor]
 
     # Fallback to nano
     # noinspection PyArgumentList

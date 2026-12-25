@@ -14,7 +14,7 @@ import typer
 from hunknote.cache import compute_context_hash
 from hunknote.git_ctx import GitError, get_repo_root, get_branch
 from hunknote.git.status import _get_staged_files_list
-from hunknote.user_config import get_ignore_patterns
+from hunknote.user_config import get_effective_ignore_patterns
 from hunknote.llm import LLMError, MissingAPIKeyError
 from hunknote.llm.base import parse_json_response, JSONParseError
 from hunknote.styles import StyleProfile
@@ -195,7 +195,7 @@ def compose_command(
 
         # Collect everything that is staged. Files on the ignore list are included
         # as whole files, but their content is not sent to the LLM.
-        file_diffs = collect_staged_changes(repo_root, get_ignore_patterns(repo_root))
+        file_diffs = collect_staged_changes(repo_root, get_effective_ignore_patterns(repo_root))
 
         if not file_diffs:
             typer.echo("No parseable changes found.", err=True)

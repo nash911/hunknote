@@ -11,6 +11,15 @@ import pytest
 os.environ["_TYPER_FORCE_DISABLE_TERMINAL"] = "1"
 
 
+@pytest.fixture(autouse=True)
+def isolated_global_config(tmp_path_factory, monkeypatch):
+    """Keep the developer's own ~/.hunknote/config.yaml out of the tests."""
+    config_dir = tmp_path_factory.mktemp("home") / ".hunknote"
+    config_dir.mkdir()
+    monkeypatch.setattr("hunknote.global_config._CONFIG_DIR", config_dir)
+    return config_dir
+
+
 @pytest.fixture
 def temp_dir():
     """Create a temporary directory for tests."""

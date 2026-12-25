@@ -29,6 +29,8 @@ class CacheMetadata(BaseModel):
     scope_override: Optional[str] = None  # CLI scope override (--scope)
     ticket_override: Optional[str] = None  # CLI ticket override (--ticket)
     no_scope_override: bool = False  # Whether scope is disabled (--no-scope)
+    # What was staged for this message. Empty in caches written before v1.9.1.
+    staged_hash: str = ""
 
 
 class ComposeCacheMetadata(BaseModel):

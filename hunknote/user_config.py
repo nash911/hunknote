@@ -7,6 +7,8 @@ from pathlib import Path
 
 import yaml
 
+from hunknote import global_config
+
 
 # Default configuration values
 DEFAULT_CONFIG = {
@@ -141,6 +143,19 @@ def get_ignore_patterns(repo_root: Path) -> list[str]:
     """
     config = load_config(repo_root)
     return config.get("ignore", DEFAULT_CONFIG["ignore"])
+
+
+def get_effective_ignore_patterns(repo_root: Path) -> list[str]:
+    """Get the repo's ignore patterns plus the user's global 'default_ignore' ones.
+
+    Args:
+        repo_root: The root directory of the git repository.
+
+    Returns:
+        List of file patterns to ignore in diffs, without duplicates.
+    """
+    patterns = (get_ignore_patterns(repo_root) or []) + global_config.get_default_ignore_patterns()
+    return list(dict.fromkeys(patterns))
 
 
 def add_ignore_pattern(repo_root: Path, pattern: str) -> None:

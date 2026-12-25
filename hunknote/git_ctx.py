@@ -10,7 +10,7 @@ The git_ctx module has been refactored into a package with the following structu
 - hunknote/git/merge.py: is_merge_in_progress, get_merge_head, get_merge_source_branch,
                          has_unresolved_conflicts, get_conflicted_files, get_merge_state
 - hunknote/git/status.py: get_status, get_staged_status, _get_staged_files_list
-- hunknote/git/diff.py: get_staged_diff, _should_exclude_file, DEFAULT_DIFF_EXCLUDE_PATTERNS
+- hunknote/git/diff.py: get_staged_diff, get_staged_hash, _should_exclude_file, DEFAULT_DIFF_EXCLUDE_PATTERNS
 - hunknote/git/context.py: build_context_bundle, _parse_file_changes, _format_merge_state
 """
 
@@ -38,6 +38,7 @@ from hunknote.git import (
     _get_staged_files_list,
     # Diff
     get_staged_diff,
+    get_staged_hash,
     _should_exclude_file,
     DEFAULT_DIFF_EXCLUDE_PATTERNS,
     # Context
@@ -69,6 +70,7 @@ __all__ = [
     "_get_staged_files_list",
     # Diff
     "get_staged_diff",
+    "get_staged_hash",
     "_should_exclude_file",
     "DEFAULT_DIFF_EXCLUDE_PATTERNS",
     # Context

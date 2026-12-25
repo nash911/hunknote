@@ -19,6 +19,7 @@ from hunknote.cache import (
     save_cache,
     update_message_cache,
     update_metadata_overrides,
+    update_staged_hash,
 )
 from hunknote.git_ctx import (
     GitError,
@@ -26,6 +27,7 @@ from hunknote.git_ctx import (
     build_context_bundle,
     get_repo_root,
     get_staged_diff,
+    get_staged_hash,
     get_status,
     get_branch,
 )
@@ -256,6 +258,8 @@ def main_command(
 
         # Step 2: Build context bundle
         typer.echo("Collecting git context...", err=True)
+        # Taken first, so that anything staged from here on makes the message out of date
+        staged_hash = get_staged_hash()
         context_bundle = build_context_bundle(max_chars=max_diff_chars)
 
         # Inject intent block into context bundle if provided
@@ -333,7 +337,7 @@ def main_command(
         if cache_valid:
             # Use cached commit message
             typer.echo("Using cached commit message...", err=True)
-            _metadata = load_cache_metadata(repo_root)
+            update_staged_hash(repo_root, staged_hash)
 
             # Check if user provided any override flags that require re-rendering
             # If no overrides, use the saved message file directly (user may have edited it)
@@ -522,6 +526,7 @@ def main_command(
                 scope_override=scope_to_save,
                 ticket_override=ticket_to_save,
                 no_scope_override=no_scope_to_save,
+                staged_hash=staged_hash,
             )
 
         # Step 8: Get message file path

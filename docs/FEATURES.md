@@ -1,14 +1,14 @@
 # Hunknote Documentation
 
-> Transform messy working trees into clean, atomic commit stacks with AI
+> Turn a pile of mixed changes into small, logical git commits
 
 ---
 
 ## Introduction
 
-Hunknote is an AI-powered CLI tool that goes beyond simple commit message generation. Its standout feature, **Compose Mode**, analyzes your working tree changes and intelligently splits them into a clean stack of atomic, well-documented commits — turning hours of manual git work into seconds.
+Hunknote is a command-line tool that uses an LLM to split a pile of mixed changes into small, logical git commits and write the message for each one. This is called **Compose Mode**. You see the plan before anything is committed.
 
-Whether you have a single focused change or a working tree full of mixed modifications, Hunknote handles it:
+It works for one change or many:
 
 - **Single change?** Generate a polished commit message instantly in the style of your choice
 - **Mixed changes?** Let Compose split them into logical, atomic commits automatically
@@ -20,7 +20,7 @@ Whether you have a single focused change or a working tree full of mixed modific
 **The Solution**: Hunknote's Compose Mode analyzes your entire diff, understands which changes belong together, and creates a clean commit stack automatically:
 
 ```
-Your messy working tree          What Compose creates
+Your staged changes              What Compose creates
 ─────────────────────────        ────────────────────
  M src/auth.py                   C1: feat(auth): Add login endpoint
  M src/api.py                    C2: fix(api): Handle null responses  
@@ -32,7 +32,7 @@ Your messy working tree          What Compose creates
 
 | Capability | Description                                                                       |
 |------------|-----------------------------------------------------------------------------------|
-| **Compose Mode** | Split working tree changes into atomic commits automatically — the killer feature |
+| **Compose Mode** | Split staged changes into atomic commits |
 | **Smart Caching** | No redundant API calls for unchanged staged changes |
 | **Multi-LLM Support** | 7 providers: Anthropic, OpenAI, Google, Mistral, Cohere, Groq, OpenRouter         |
 | **Style Profiles** | Default, Blueprint, Conventional Commits, Ticket-prefixed, Kernel-style           |
@@ -46,14 +46,22 @@ Your messy working tree          What Compose creates
 
 ### Installation
 
-**Recommended: Install from PyPI**
+**Linux (x86-64) and macOS (Apple Silicon), no Python needed**
 
 ```bash
-# Using pipx (isolated environment)
-pipx install hunknote
+curl -fsSL https://hunknote.com/install.sh | bash
+```
 
-# Or using pip
-pip install hunknote
+**Homebrew**
+
+```bash
+brew install nash911/tap/hunknote
+```
+
+**From PyPI, on any platform with Python 3.11+**
+
+```bash
+pipx install hunknote
 ```
 
 **Alternative: Install from source**
@@ -110,7 +118,7 @@ That's it! Hunknote analyzes your staged changes and generates an appropriate co
 ### How Hunknote Works
 
 1. **Collect Context**: Gathers branch name, staged files, diff, and recent commits
-2. **Apply Filters**: Excludes lock files and build artifacts from analysis
+2. **Apply Filters**: Leaves out the content of files on your ignore list, such as lock files
 3. **Check Cache**: Returns cached message if changes haven't changed
 4. **Call LLM**: Sends context to your configured LLM provider
 5. **Render Message**: Formats the response according to your style profile
@@ -121,7 +129,7 @@ That's it! Hunknote analyzes your staged changes and generates an appropriate co
 Generated messages follow git best practices:
 
 ```
-<Title line - imperative mood, max 72 chars>
+<Title line - imperative mood>
 
 - <Bullet point describing a change>
 - <Bullet point describing another change>
@@ -174,6 +182,8 @@ Generate a commit message from staged changes.
 | `--style NAME` | | Override style profile |
 | `--scope TEXT` | | Force a specific scope |
 | `--no-scope` | | Disable scope |
+| `--scope-strategy NAME` | | Choose how scope is inferred (auto, monorepo, path-prefix, mapping, none) |
+| `--max-diff-chars N` | | Maximum characters of the staged diff to send (default: 50000) |
 | `--ticket TEXT` | | Force ticket key (e.g., PROJ-123) |
 
 **Examples:**
@@ -230,7 +240,7 @@ hunknote commit
 hunknote commit -y
 ```
 
-> **Note**: If no cached message exists, you'll be prompted to run `hunknote` first.
+> **Note**: If there is no message yet, or your staged changes have changed since it was written, nothing is committed and you're asked to run `hunknote` first. This also applies with `--yes`.
 
 ---
 
@@ -332,36 +342,6 @@ hunknote style set ticket --repo
 
 ---
 
-### Scope
-
-Manage scope inference settings.
-
-#### Check Scope
-
-```bash
-hunknote scope check
-```
-
-Preview what scope would be inferred for current staged changes.
-
-#### Show Scope Tree
-
-```bash
-hunknote scope tree
-```
-
-Display file structure with detected scopes.
-
-#### JSON Output
-
-```bash
-hunknote scope json
-```
-
-Output scope analysis as JSON.
-
----
-
 ### Ignore
 
 Manage ignore patterns for the current repository.
@@ -457,9 +437,12 @@ Compose caches plans to avoid redundant LLM calls:
 **Preview mode (default)**: No git modifications
 
 **Commit mode**: Includes recovery mechanisms
-- Saves current state before execution
-- Attempts restore on failure
-- Prints recovery instructions
+- Only staged changes are committed. Unstaged and untracked files are left alone
+- If the LLM leaves out a staged change, it is added to a commit
+- If a commit fails, whatever wasn't committed is staged again
+- Prints the command to undo commits that were already created
+
+Always review the plan. An individual commit may not build or pass tests on its own.
 
 ### Limitations
 
@@ -645,7 +628,7 @@ packages/auth/src/login.py → scope: auth
 apps/web/components/Button.js → scope: web
 ```
 
-**Recognized roots:** packages/, apps/, libs/, modules/, services/
+**Recognized roots:** packages/, apps/, libs/, modules/, services/, plugins/, workspaces/
 
 ```bash
 hunknote --scope-strategy monorepo
@@ -844,13 +827,12 @@ model: gemini-3.5-flash-lite
 
 # Optional
 max_tokens: 1500
-temperature: 0.3
+temperature: 0.3  # Not sent to models that don't support it
 editor: code --wait
 
-# Default ignores for all repos
+# Ignored in all repositories, in addition to each repository's own list
 default_ignore:
-  - poetry.lock
-  - package-lock.json
+  - "*.generated.ts"
 ```
 
 **API Keys (System Keychain)**
@@ -896,7 +878,7 @@ Settings apply in order (later overrides earlier):
 
 ## Ignore Patterns
 
-Exclude files from LLM analysis to reduce tokens and focus on code.
+Keep the content of matching files out of what is sent to the LLM, to save tokens and focus on code. Matching files that you staged are still committed. Compose commits each one whole, in a single commit.
 
 ### Pattern Syntax
 
@@ -953,18 +935,13 @@ hunknote ignore remove "*.log"
 
 Hunknote looks for editors in order:
 
-1. `editor` setting in config
-2. gedit (with --wait)
-3. `$EDITOR` environment variable
+1. `editor` setting in `~/.hunknote/config.yaml`
+2. `$EDITOR` environment variable
+3. gedit, if it is installed
 4. nano
 5. vi
 
-### Configuration
-
-```yaml
-# In ~/.hunknote/config.yaml
-editor: code --wait
-```
+For an editor that opens in its own window, add the option that makes it wait until you close the file, such as `code --wait`.
 
 ### Usage
 
@@ -1017,9 +994,6 @@ hunknote config set-key google
 
 # Option 2: Environment variable
 export GOOGLE_API_KEY=your-key
-
-# Option 3: Credentials file
-echo "GOOGLE_API_KEY=your-key" >> ~/.hunknote/credentials
 ```
 
 ### Cache Not Updating
@@ -1057,7 +1031,7 @@ hunknote compose --help
 
 ## Requirements
 
-- **Python**: 3.12+
+- **Python**: 3.11+ (not needed for the installer or Homebrew versions)
 - **Git**: Any recent version
 - **API Key**: At least one LLM provider
 
@@ -1070,5 +1044,5 @@ MIT License - see [LICENSE](https://github.com/nash911/hunknote/blob/main/LICENS
 ---
 
 <p align="center">
-  <strong>Hunknote</strong> — Transform messy working trees into clean, atomic commit stacks with AI
+  <strong>Hunknote</strong> — Turn a pile of mixed changes into small, logical git commits
 </p>

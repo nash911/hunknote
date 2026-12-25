@@ -61,6 +61,7 @@ def save_cache(
     scope_override: Optional[str] = None,
     ticket_override: Optional[str] = None,
     no_scope_override: bool = False,
+    staged_hash: str = "",
 ) -> None:
     """Save the generated message and its metadata to cache.
 
@@ -80,6 +81,7 @@ def save_cache(
         scope_override: CLI scope override.
         ticket_override: CLI ticket override.
         no_scope_override: Whether scope is disabled.
+        staged_hash: Fingerprint of the staged changes the message describes.
     """
     # Save hash
     get_hash_file(repo_root).write_text(context_hash)
@@ -107,7 +109,25 @@ def save_cache(
         scope_override=scope_override,
         ticket_override=ticket_override,
         no_scope_override=no_scope_override,
+        staged_hash=staged_hash,
     )
+    get_metadata_file(repo_root).write_text(metadata.model_dump_json(indent=2))
+
+
+def update_staged_hash(repo_root: Path, staged_hash: str) -> None:
+    """Record that the cached message also describes what is staged now.
+
+    Used when a cached message is reused: the staged changes can differ in ways the
+    LLM never sees, such as the content of a lock file.
+
+    Args:
+        repo_root: The root directory of the git repository.
+        staged_hash: Fingerprint of the staged changes.
+    """
+    metadata = load_cache_metadata(repo_root)
+    if metadata is None or metadata.staged_hash == staged_hash:
+        return
+    metadata.staged_hash = staged_hash
     get_metadata_file(repo_root).write_text(metadata.model_dump_json(indent=2))
 
 

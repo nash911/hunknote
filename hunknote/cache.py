@@ -39,6 +39,7 @@ from hunknote.cache import (
     save_cache,
     update_message_cache,
     update_metadata_overrides,
+    update_staged_hash,
     # Compose cache operations
     invalidate_compose_cache,
     is_compose_cache_valid,
@@ -76,6 +77,7 @@ __all__ = [
     "save_cache",
     "update_message_cache",
     "update_metadata_overrides",
+    "update_staged_hash",
     # Compose cache operations
     "invalidate_compose_cache",
     "is_compose_cache_valid",

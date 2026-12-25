@@ -1,6 +1,8 @@
 """CLI command for committing with generated message."""
 
+import shlex
 import subprocess
+from pathlib import Path
 
 import typer
 
@@ -10,7 +12,32 @@ from hunknote.cache import (
     load_cache_metadata,
     load_cached_message,
 )
-from hunknote.git_ctx import GitError, get_repo_root
+from hunknote.git_ctx import GitError, get_repo_root, get_staged_hash
+
+
+def _require_current_message(message_hash: str, message_file: Path) -> None:
+    """Exit unless the message was written for exactly what is staged now.
+
+    Args:
+        message_hash: Fingerprint of the staged changes the message describes.
+        message_file: Path to the cached message.
+    """
+    staged_hash = get_staged_hash()
+    if not staged_hash:
+        typer.echo("Nothing to commit (no changes staged for commit).", err=True)
+        raise typer.Exit(1)
+    if staged_hash == message_hash:
+        return
+
+    if message_hash:
+        typer.echo("Your staged changes have changed since this message was written.", err=True)
+    else:
+        typer.echo("This message was saved by an older version of hunknote.", err=True)
+    typer.echo("Nothing was committed. Run 'hunknote' again to update the message.", err=True)
+    typer.echo("", err=True)
+    typer.echo("To commit with the old message anyway:", err=True)
+    typer.echo(f"  git commit -F {shlex.quote(str(message_file))}", err=True)
+    raise typer.Exit(1)
 
 
 def commit_command(
@@ -24,7 +51,7 @@ def commit_command(
     """Commit staged changes using the generated message.
 
     Uses the cached commit message from the last 'hunknote' run.
-    If no cached message exists, generates a new one first.
+    Stops if the staged changes have changed since that message was written.
     """
     from hunknote.config import load_config
     load_config()
@@ -44,10 +71,11 @@ def commit_command(
             typer.echo("=" * 60)
             typer.echo(message)
             typer.echo("=" * 60)
+            typer.echo("")
+            _require_current_message(metadata.staged_hash, message_file)
 
             # Ask for confirmation unless --yes flag is used
             if not yes:
-                typer.echo("")
                 confirm = typer.prompt(
                     "Commit with this message? [Y/n]",
                     default="y",
@@ -56,6 +84,8 @@ def commit_command(
                 if confirm.lower() not in ("y", "yes", ""):
                     typer.echo("Commit cancelled.", err=True)
                     raise typer.Exit(0)
+                # Something may have been staged while the prompt was open
+                _require_current_message(metadata.staged_hash, message_file)
 
             typer.echo("")
             typer.echo("Committing...", err=True)

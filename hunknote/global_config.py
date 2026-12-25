@@ -209,8 +209,8 @@ def get_default_ignore_patterns() -> list:
     Returns:
         List of ignore patterns, or empty list if not configured.
     """
-    config = load_global_config()
-    return config.get("default_ignore", [])
+    patterns = load_global_config().get("default_ignore") or []
+    return [patterns] if isinstance(patterns, str) else patterns
 
 
 def set_default_ignore_patterns(patterns: list) -> None:

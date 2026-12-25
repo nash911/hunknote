@@ -282,7 +282,7 @@ class TestGetStagedDiff:
         )
         mocker.patch("hunknote.git.diff.get_repo_root", return_value=temp_dir)
         mocker.patch(
-            "hunknote.git.diff.get_ignore_patterns",
+            "hunknote.git.diff.get_effective_ignore_patterns",
             return_value=[]
         )
 
@@ -303,7 +303,7 @@ class TestGetStagedDiff:
         )
         mocker.patch("hunknote.git.diff.get_repo_root", return_value=temp_dir)
         mocker.patch(
-            "hunknote.git.diff.get_ignore_patterns",
+            "hunknote.git.diff.get_effective_ignore_patterns",
             return_value=["poetry.lock"]
         )
 
@@ -963,7 +963,7 @@ class TestGetStagedDiffEdgeCases:
             return_value=["file.py"]
         )
         mock_ignore = mocker.patch(
-            "hunknote.git.diff.get_ignore_patterns",
+            "hunknote.git.diff.get_effective_ignore_patterns",
             return_value=[]
         )
         mock_result = MagicMock()
@@ -973,7 +973,7 @@ class TestGetStagedDiffEdgeCases:
 
         get_staged_diff(repo_root=temp_dir)
 
-        # Verify get_ignore_patterns was called with the provided repo_root
+        # Verify the ignore patterns were looked up with the provided repo_root
         mock_ignore.assert_called_once_with(temp_dir)
 
 

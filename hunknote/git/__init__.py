@@ -7,7 +7,7 @@ This package provides modular git context collection with:
 - merge: is_merge_in_progress, get_merge_head, get_merge_source_branch,
          has_unresolved_conflicts, get_conflicted_files, get_merge_state
 - status: get_status, get_staged_status, _get_staged_files_list
-- diff: get_staged_diff, _should_exclude_file, DEFAULT_DIFF_EXCLUDE_PATTERNS
+- diff: get_staged_diff, get_staged_hash, _should_exclude_file, DEFAULT_DIFF_EXCLUDE_PATTERNS
 - context: build_context_bundle, _parse_file_changes, _format_merge_state
 """
 
@@ -49,6 +49,7 @@ from hunknote.git.status import (
 # Diff utilities
 from hunknote.git.diff import (
     get_staged_diff,
+    get_staged_hash,
     _should_exclude_file,
     DEFAULT_DIFF_EXCLUDE_PATTERNS,
 )
@@ -84,6 +85,7 @@ __all__ = [
     "_get_staged_files_list",
     # Diff
     "get_staged_diff",
+    "get_staged_hash",
     "_should_exclude_file",
     "DEFAULT_DIFF_EXCLUDE_PATTERNS",
     # Context
