@@ -9,63 +9,33 @@ Usage:
 import sys
 from pathlib import Path
 
+from PyInstaller.utils.hooks import (
+    collect_data_files,
+    collect_submodules,
+    copy_metadata,
+)
+
 # Get the project root
 project_root = Path(SPECPATH)
+sys.path.insert(0, str(project_root))  # so collect_submodules finds hunknote
+
+# litellm reads JSON files (model info, headers) from its package directory.
+# Its proxy server assets are not used by hunknote.
+litellm_datas = collect_data_files(
+    'litellm', includes=['**/*.json'], excludes=['proxy/**']
+)
 
 a = Analysis(
     ['hunknote/__main__.py'],
     pathex=[str(project_root)],
     binaries=[],
-    datas=[],
+    datas=litellm_datas + copy_metadata('hunknote'),  # metadata: --version
     hiddenimports=[
         # Core hunknote modules
-        'hunknote',
-        'hunknote.cli',
-        'hunknote.cli.main',
-        'hunknote.cli.commit',
-        'hunknote.cli.compose',
-        'hunknote.cli.config_cmd',
-        'hunknote.cli.scope',
-        'hunknote.cli.styles',
-        'hunknote.cli.utils',
-        'hunknote.compose',
-        'hunknote.compose.models',
-        'hunknote.compose.parser',
-        'hunknote.compose.inventory',
-        'hunknote.compose.validation',
-        'hunknote.compose.patch',
-        'hunknote.compose.prompt',
-        'hunknote.compose.executor',
-        'hunknote.compose.cleanup',
-        'hunknote.cache',
-        'hunknote.cache.models',
-        'hunknote.cache.paths',
-        'hunknote.cache.commit',
-        'hunknote.cache.compose',
-        'hunknote.git',
-        'hunknote.git.context',
-        'hunknote.git.operations',
-        'hunknote.styles',
-        'hunknote.styles.models',
-        'hunknote.styles.profiles',
-        'hunknote.styles.formatters',
-        'hunknote.llm',
-        'hunknote.llm.base',
-        'hunknote.llm.prompts',
-        'hunknote.llm.providers',
-        'hunknote.config',
-        'hunknote.user_config',
-        'hunknote.global_config',
-        'hunknote.scope',
-        'hunknote.formatters',
-        # LLM provider SDKs
-        'anthropic',
-        'openai',
-        'google.genai',
-        'google.generativeai',
-        'mistralai',
-        'cohere',
-        'groq',
+        *collect_submodules('hunknote'),
+        # LLM calls (all providers go through litellm)
+        'litellm',
+        'tiktoken_ext.openai_public',  # found by tiktoken as a plugin
         # Dependencies
         'typer',
         'click',
@@ -108,10 +78,13 @@ a = Analysis(
         'pip',
         'setuptools',
         'wheel',
+        # Only used by eval/
+        'sklearn',
+        'scipy',
+        'numpy',
         # Exclude unnecessary stdlib
+        # (keep xml.etree: litellm imports it)
         'tkinter',
-        'unittest',
-        'xml.etree.ElementTree',
     ],
     noarchive=False,
     optimize=2,

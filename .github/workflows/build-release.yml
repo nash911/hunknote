@@ -65,6 +65,13 @@ jobs:
         run: |
           poetry run pyinstaller hunknote.spec --noconfirm
 
+      # The release job needs this job, so a broken binary is never published
+      - name: Smoke test binary
+        timeout-minutes: 10
+        run: |
+          ./dist/hunknote --version
+          python scripts/smoke_test_binary.py dist/hunknote
+
       - name: Prepare artifact
         run: |
           mkdir -p release

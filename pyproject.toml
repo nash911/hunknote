@@ -29,29 +29,24 @@ include = ["README.md", "LICENSE"]
 
 [tool.poetry.dependencies]
 python = ">=3.11,<3.15"
-typer = "0.21.2"
-pydantic = "^2.12.5"
-python-dotenv = "^1.2.1"
-pyyaml = "^6.0.3"
+typer = "^0.29.5"
+pydantic = "^2.14.4"
+python-dotenv = "^1.2.4"
+pyyaml = "^6.0.5"
 keyring = "^25.7.0"
-# LLM Provider SDKs
-anthropic = "^0.79.0"
-openai = "^2.20.0"
-google-genai = "^1.63.0"
-mistralai = "^1.12.2"
-cohere = "^5.20.5"
-groq = "^1.0.0"
-# Core LLM interaction library
+# Core LLM interaction library (handles all providers; no provider SDKs needed)
 litellm = ">=1.106.12,<1.107"
-# Evaluation libraries
-scikit-learn = "^1.8.0"
 
 [tool.poetry.group.dev.dependencies]
-pytest = "^9.0.2"
-pytest-mock = "^3.15.1"
+pytest = "^9.2.0"
+pytest-mock = "^3.17.0"
+
+# Only needed by eval/, not by the hunknote CLI
+[tool.poetry.group.eval.dependencies]
+scikit-learn = "^1.8.0"
 
 [tool.poetry.group.build.dependencies]
-pyinstaller = "^6.19.0"
+pyinstaller = "^6.22.3"
 
 [tool.poetry.scripts]
 hunknote = "hunknote.cli:app"
