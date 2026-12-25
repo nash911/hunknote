@@ -42,8 +42,8 @@ def render_kernel(
     # Build header
     if scope and config.subsystem_from_scope:
         header_prefix = f"{scope}: "
-        max_subject_len = config.wrap_width - len(header_prefix)
-        subject = sanitize_subject(subject, max_subject_len)
+        # The prefix is added on top of the title, so the title is never cut to fit
+        subject = sanitize_subject(subject, max_length=None)
         header = f"{header_prefix}{subject}"
     else:
         header = sanitize_subject(subject, config.wrap_width)

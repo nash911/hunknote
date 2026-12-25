@@ -42,13 +42,12 @@ def render_ticket(
                 header_prefix = f"{ticket} ({scope}) "
             else:
                 header_prefix = f"{ticket} "
-            max_subject_len = config.wrap_width - len(header_prefix)
-            subject = sanitize_subject(subject, max_subject_len)
+            # The prefix is added on top of the title, so the title is never cut to fit
+            subject = sanitize_subject(subject, max_length=None)
             header = f"{header_prefix}{subject}"
         else:  # suffix
             suffix = f" ({ticket})"
-            max_subject_len = config.wrap_width - len(suffix)
-            subject = sanitize_subject(subject, max_subject_len)
+            subject = sanitize_subject(subject, max_length=None)
             header = f"{subject}{suffix}"
     else:
         # No ticket, fall back to default-like format

@@ -677,10 +677,6 @@ def compose_command(
         style_config = get_effective_style_config()
         effective_profile = override_style or style_config.profile
 
-        # Use a wider wrap width for preview rendering so titles are not truncated
-        from dataclasses import replace as dc_replace
-        preview_config = dc_replace(style_config, wrap_width=200)
-
         for planned_commit in plan.commits:
             # Convert to ExtendedCommitJSON for rendering
             sections = None
@@ -701,10 +697,10 @@ def compose_command(
                 ticket=planned_commit.ticket,
             )
 
-            # Render message (using wider wrap width for preview)
+            # Render with the same config as the commit, so the preview is exact
             rendered = render_commit_message_styled(
                 extended_json,
-                preview_config,
+                style_config,
                 override_style=effective_profile,
             )
 

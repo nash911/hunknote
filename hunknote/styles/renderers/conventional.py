@@ -61,13 +61,8 @@ def render_conventional(
     # This prevents double type prefixes like "feat: feat: Add feature"
     subject = strip_type_prefix(subject, config.conventional_types)
 
-    # Account for type, scope, colon, and space in max length
-    header_prefix_len = len(commit_type) + 2  # "type: "
-    if scope:
-        header_prefix_len += len(scope) + 2  # "(scope)"
-
-    max_subject_len = config.wrap_width - header_prefix_len
-    subject = sanitize_subject(subject, max_subject_len)
+    # The prefix is added on top of the title, so the title is never cut to fit
+    subject = sanitize_subject(subject, max_length=None)
 
     if scope:
         header = f"{commit_type}({scope}): {subject}"

@@ -71,12 +71,12 @@ def strip_type_prefix(subject: str, types: list[str] | None = None) -> str:
     return subject
 
 
-def sanitize_subject(subject: str, max_length: int = 72) -> str:
+def sanitize_subject(subject: str, max_length: int | None = 72) -> str:
     """Sanitize and truncate the subject line.
 
     Args:
         subject: The raw subject string.
-        max_length: Maximum allowed length.
+        max_length: Maximum allowed length, or None for no limit.
 
     Returns:
         A sanitized single-line subject, truncated if necessary.
@@ -84,7 +84,7 @@ def sanitize_subject(subject: str, max_length: int = 72) -> str:
     # Strip whitespace and take only the first line
     subject = subject.strip().split("\n")[0].strip()
 
-    if len(subject) > max_length:
+    if max_length is not None and len(subject) > max_length:
         # Truncate and add ellipsis
         subject = subject[: max_length - 3].rstrip() + "..."
 
