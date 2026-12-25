@@ -100,9 +100,13 @@ _THINKING_MODEL_PATTERNS = [
 # Multiplier for max_tokens on thinking models
 _THINKING_TOKEN_MULTIPLIER = 3
 
-# Models that reject (or do not support) a custom temperature. The parameter
-# must be omitted: litellm does not strip it for models it doesn't know yet.
+# Models that reject, do not support, or have deprecated a custom temperature.
+# The parameter must be omitted: litellm does not strip it for models it doesn't
+# know yet, and prints a deprecation warning to the terminal for Gemini 3+.
 _NO_TEMPERATURE_MODEL_PATTERNS = [
+    "gemini-3",
+    "gemini-4",
+    "gemini-helium",
     "claude-fable-5",
     "claude-opus-5",
     "claude-sonnet-5",
@@ -309,6 +313,7 @@ class LiteLLMProvider(BaseLLMProvider):
                     {"role": "user", "content": user_prompt},
                 ],
                 **self._sampling_params(),
+                drop_params=True,  # drop settings litellm knows the model rejects
                 api_key=api_key,
             )
 
@@ -384,6 +389,7 @@ class LiteLLMProvider(BaseLLMProvider):
                     {"role": "user", "content": user_prompt},
                 ],
                 **self._sampling_params(for_raw=True),
+                drop_params=True,  # drop settings litellm knows the model rejects
                 api_key=api_key,
             )
 

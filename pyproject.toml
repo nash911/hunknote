@@ -42,7 +42,7 @@ mistralai = "^1.12.2"
 cohere = "^5.20.5"
 groq = "^1.0.0"
 # Core LLM interaction library
-litellm = "^1.82.0"
+litellm = ">=1.106.12,<1.107"
 # Evaluation libraries
 scikit-learn = "^1.8.0"
 

@@ -441,6 +441,8 @@ class TestSamplingParams:
     @pytest.mark.parametrize("provider,model", [
         (LLMProvider.ANTHROPIC, "claude-opus-5-6"),
         (LLMProvider.ANTHROPIC, "claude-haiku-5-5"),
+        (LLMProvider.GOOGLE, "gemini-3.5-flash-lite"),
+        (LLMProvider.GOOGLE, "gemini-helium"),
         (LLMProvider.OPENROUTER, "anthropic/claude-sonnet-5.6"),
         (LLMProvider.OPENROUTER, "openai/gpt-6-luna"),
     ])
@@ -455,7 +457,7 @@ class TestSamplingParams:
             assert p._sampling_params() == {"max_completion_tokens": 4500}
 
     def test_temperature_kept_when_supported(self):
-        p = LiteLLMProvider(LLMProvider.GOOGLE, "gemini-3.5-flash-lite")
+        p = LiteLLMProvider(LLMProvider.MISTRAL, "mistral-small-latest")
         with patch("hunknote.config.TEMPERATURE", 0.3):
             assert p._sampling_params()["temperature"] == 0.3
 
