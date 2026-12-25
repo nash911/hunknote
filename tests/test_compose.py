@@ -993,18 +993,19 @@ class TestComposeCommand:
         assert result.exit_code == 0
         assert "compose" in result.output.lower()
 
-    def test_compose_no_changes(self, temp_repo, mocker):
+    def test_compose_no_changes(self, temp_repo, monkeypatch):
         """Test compose with no changes."""
         from typer.testing import CliRunner
         from hunknote.cli import app
 
-        mocker.patch("hunknote.cli.get_repo_root", return_value=temp_repo)
+        # Run inside the temporary repo, never in the repo the tests are run from
+        monkeypatch.chdir(temp_repo)
 
         runner = CliRunner()
         result = runner.invoke(app, ["compose"])
 
-        # Should exit cleanly with message about no changes
-        assert "No changes" in result.output or result.exit_code == 0
+        assert result.exit_code == 0
+        assert "No staged changes to compose" in result.output
 
 
 # ============================================================================

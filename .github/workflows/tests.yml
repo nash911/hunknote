@@ -1,0 +1,48 @@
+# Run the test suite on every push and pull request
+
+name: Tests
+
+on:
+  push:
+    branches: ['**']  # not on tags; those trigger the release build
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces the run in progress
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }}
+    # Linux only: Mac runners can be unavailable, which would fail every push.
+    # The release workflow builds and smoke-tests the Mac binary.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.11', '3.12', '3.13', '3.14']
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install poetry
+          poetry check --lock
+          poetry install --without build
+
+      - name: Run tests
+        run: poetry run pytest -q
