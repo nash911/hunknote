@@ -321,7 +321,7 @@ def initialize_default_config() -> None:
 
     default_config = {
         "provider": "google",
-        "model": "gemini-2.0-flash",
+        "model": "gemini-3.5-flash-lite",
         "max_tokens": 1500,
         "temperature": 0.3,
         "editor": "gedit",

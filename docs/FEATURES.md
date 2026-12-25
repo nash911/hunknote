@@ -272,7 +272,7 @@ Displays current provider, model, and settings.
 hunknote config set-provider google
 
 # Specify model directly
-hunknote config set-provider anthropic --model claude-sonnet-4-20250514
+hunknote config set-provider anthropic --model claude-sonnet-5-6
 ```
 
 #### Set API Key
@@ -788,27 +788,36 @@ Changes:
 ### Popular Models
 
 **Anthropic**
-- claude-sonnet-4-20250514
-- claude-3-5-sonnet-latest
-- claude-3-5-haiku-latest
+- claude-haiku-5-5
+- claude-sonnet-5-6
+- claude-opus-5-6
+- claude-fable-5-2
 
 **OpenAI**
-- gpt-4.1
-- gpt-4.1-mini
-- gpt-4o
+- gpt-6-luna
+- gpt-6.1-terra
+- gpt-6.2-sol
+- gpt-6.3-astra
 
 **Google**
-- gemini-2.5-pro
-- gemini-2.5-flash
-- gemini-2.0-flash
+- gemini-3.5-flash-lite
+- gemini-3.8-flash
+- gemini-helium
+- gemini-4-neon
+- gemini-4-carbon
 
 **Mistral**
-- mistral-large-latest
-- codestral-latest
+- mistral-5-flash
+- mistral-5-nano
+- mistral-small-latest
+- mistral-large-4-0
+
+**Cohere**
+- command-a-plus-05-2026
 
 **Groq**
-- llama-3.3-70b-versatile
-- llama-3.1-8b-instant
+- openai/gpt-oss-20b
+- openai/gpt-oss-120b
 
 ### API Key Resolution
 
@@ -830,7 +839,7 @@ Location: `~/.hunknote/`
 ```yaml
 # Required
 provider: google
-model: gemini-2.0-flash
+model: gemini-3.5-flash-lite
 
 # Optional
 max_tokens: 1500

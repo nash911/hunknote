@@ -1034,14 +1034,14 @@ def run_test(case_fn, provider) -> tuple[str, bool, str]:
 
 def main():
     """Run all re-export coherence test cases."""
-    # Load config and get the Google provider with gemini-2.5-flash
+    # Load config and get the Google provider with gemini-3.5-flash-lite
     from hunknote.config import LLMProvider, load_config
     from hunknote.llm import get_provider
 
     load_config()
     provider = get_provider(
         provider=LLMProvider.GOOGLE,
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
     )
 
     print("=" * 70)

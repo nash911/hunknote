@@ -227,8 +227,8 @@ containing file B.
 python integration_tests/test_compose_coherence.py
 
 # Use a specific provider and model
-python integration_tests/test_compose_coherence.py --provider google --model gemini-2.5-flash
-python integration_tests/test_compose_coherence.py --provider anthropic --model claude-sonnet-4-20250514
+python integration_tests/test_compose_coherence.py --provider google --model gemini-3.5-flash-lite
+python integration_tests/test_compose_coherence.py --provider anthropic --model claude-sonnet-5-6
 
 # Run a single test case by ID
 python integration_tests/test_compose_coherence.py --case py_remove_func_test_import

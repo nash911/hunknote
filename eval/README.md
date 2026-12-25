@@ -262,7 +262,7 @@ python eval/cli.py run \
     --suite full \
     --repo rich \            # Filter by source repo (e.g. 'httpx', 'rich', 'marshmallow')
     --provider google \
-    --model gemini-2.5-flash \
+    --model gemini-3.5-flash-lite \
     --max-commits 8 \
     --max-retries 2 \
     --num-runs 3 \           # Repeat 3 times, auto meta-analysis at the end

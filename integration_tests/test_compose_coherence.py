@@ -10,8 +10,8 @@ chains, interleaved features, multi-consumer renames, and mixed changesets.
 
 Run:
     python integration_tests/test_compose_coherence.py
-    python integration_tests/test_compose_coherence.py --provider google --model gemini-2.5-flash
-    python integration_tests/test_compose_coherence.py --provider anthropic --model claude-sonnet-4-20250514
+    python integration_tests/test_compose_coherence.py --provider google --model gemini-3.5-flash-lite
+    python integration_tests/test_compose_coherence.py --provider anthropic --model claude-sonnet-5-6
     python integration_tests/test_compose_coherence.py --case py_remove_func_test_import
     python integration_tests/test_compose_coherence.py --list
 
@@ -646,8 +646,8 @@ def main():
         help="LLM provider name (default: google)",
     )
     parser.add_argument(
-        "--model", default="gemini-2.5-flash",
-        help="Model name (default: gemini-2.5-flash)",
+        "--model", default="gemini-3.5-flash-lite",
+        help="Model name (default: gemini-3.5-flash-lite)",
     )
     parser.add_argument(
         "--case", default=None,

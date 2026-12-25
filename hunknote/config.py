@@ -25,7 +25,7 @@ class LLMProvider(Enum):
 # These are used only if ~/.hunknote/config.yaml doesn't exist
 
 DEFAULT_PROVIDER = LLMProvider.GOOGLE
-DEFAULT_MODEL = "gemini-2.0-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_MAX_TOKENS = 1500
 DEFAULT_TEMPERATURE = 0.3
 
@@ -75,70 +75,69 @@ def load_config():
 # AVAILABLE MODELS PER PROVIDER
 # ============================================================
 
+# Low-cost models come first: the first entry is what the interactive
+# pickers select by default.
+
 AVAILABLE_MODELS = {
     LLMProvider.ANTHROPIC: [
-        "claude-sonnet-4-20250514",
-        "claude-3-5-sonnet-latest",
-        "claude-3-5-haiku-latest",
-        "claude-3-opus-latest",
+        "claude-haiku-5-5",
+        "claude-sonnet-5-6",
+        "claude-opus-5-6",
+        "claude-fable-5-2",
     ],
     LLMProvider.OPENAI: [
-        "gpt-4.1",
-        "gpt-4.1-mini",
-        "gpt-4.1-nano",
-        "gpt-4o",
-        "gpt-4o-mini",
-        "gpt-4-turbo",
+        "gpt-6-luna",
+        "gpt-6.1-terra",
+        "gpt-6.2-sol",
+        "gpt-6.3-astra",
     ],
     LLMProvider.GOOGLE: [
-        "gemini-3-pro-preview",
-        "gemini-2.5-pro",
-        "gemini-3-flash-preview",
-        "gemini-2.5-flash",
-        "gemini-2.5-flash-lite",
-        "gemini-2.0-flash",
-        "gemini-2.0-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.8-flash",
+        "gemini-helium",
+        "gemini-4-neon",
+        "gemini-4-carbon",
     ],
     LLMProvider.MISTRAL: [
-        "mistral-large-latest",
-        "mistral-medium-latest",
+        "mistral-5-flash",
+        "mistral-5-nano",
         "mistral-small-latest",
-        "codestral-latest",
+        "mistral-large-4-0",
     ],
     LLMProvider.COHERE: [
-        "command-r-plus",
-        "command-r",
-        "command",
+        "command-a-plus-05-2026",
     ],
     LLMProvider.GROQ: [
-        "llama-3.3-70b-versatile",
-        "llama-3.1-8b-instant",
-        "mixtral-8x7b-32768",
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-120b",
     ],
     LLMProvider.OPENROUTER: [
         # Anthropic via OpenRouter
-        "anthropic/claude-sonnet-4",
-        "anthropic/claude-3.5-sonnet",
-        "anthropic/claude-3-opus",
+        "anthropic/claude-haiku-5.5",
+        "anthropic/claude-sonnet-5.6",
+        "anthropic/claude-opus-5.6",
         # OpenAI via OpenRouter
-        "openai/gpt-4o",
-        "openai/gpt-4-turbo",
-        "openai/gpt-3.5-turbo",
+        "openai/gpt-oss-120b",
+        "openai/gpt-6-luna",
+        "openai/gpt-6.1-terra",
+        "openai/gpt-6.2-sol",
+        "openai/gpt-6.3-astra",
         # Google via OpenRouter
-        "google/gemini-2.0-flash-exp",
-        "google/gemini-pro-1.5",
-        # Meta via OpenRouter
-        "meta-llama/llama-3.3-70b-instruct",
-        "meta-llama/llama-3.1-405b-instruct",
+        "google/gemini-3.5-flash-lite",
+        "google/gemini-helium",
+        "google/gemini-4-neon",
+        "google/gemini-4-carbon",
         # Mistral via OpenRouter
-        "mistralai/mistral-large",
-        "mistralai/mixtral-8x22b-instruct",
+        "mistralai/mistral-5-flash",
+        "mistralai/mistral-large-4-0",
+        # Cohere via OpenRouter
+        "cohere/command-a-plus",
         # DeepSeek via OpenRouter
-        "deepseek/deepseek-chat",
-        "deepseek/deepseek-coder",
+        "deepseek/deepseek-v4.1-flash",
+        "deepseek/deepseek-v4-pro-0813",
         # Qwen via OpenRouter
-        "qwen/qwen-2.5-72b-instruct",
-        "qwen/qwen-2.5-coder-32b-instruct",
+        "qwen/qwen4-35b-a3b",
+        "qwen/qwen4-max",
     ],
 }
 

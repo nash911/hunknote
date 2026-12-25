@@ -11,6 +11,7 @@ from hunknote.llm.litellm_provider import (
     LiteLLMProvider,
     _build_litellm_model_name,
     _is_thinking_model,
+    _supports_temperature,
     _LITELLM_PREFIX,
     _LITELLM_API_KEY_ENV,
 )
@@ -429,3 +430,39 @@ class TestGetProviderIntegration:
         result = generate_commit_json("test context")
         assert result.commit_json.title == "Test"
 
+
+# ============================================================
+# Request parameters for current-generation models
+# ============================================================
+
+class TestSamplingParams:
+    """Tests for per-model temperature and token limit parameters."""
+
+    @pytest.mark.parametrize("provider,model", [
+        (LLMProvider.ANTHROPIC, "claude-opus-5-6"),
+        (LLMProvider.ANTHROPIC, "claude-haiku-5-5"),
+        (LLMProvider.OPENROUTER, "anthropic/claude-sonnet-5.6"),
+        (LLMProvider.OPENROUTER, "openai/gpt-6-luna"),
+    ])
+    def test_temperature_omitted(self, provider, model):
+        params = LiteLLMProvider(provider, model)._sampling_params()
+        assert "temperature" not in params
+        assert "max_tokens" in params
+
+    def test_openai_reasoning_uses_max_completion_tokens(self):
+        p = LiteLLMProvider(LLMProvider.OPENAI, "gpt-6-luna")
+        with patch("hunknote.config.MAX_TOKENS", 1500):
+            assert p._sampling_params() == {"max_completion_tokens": 4500}
+
+    def test_temperature_kept_when_supported(self):
+        p = LiteLLMProvider(LLMProvider.GOOGLE, "gemini-3.5-flash-lite")
+        with patch("hunknote.config.TEMPERATURE", 0.3):
+            assert p._sampling_params()["temperature"] == 0.3
+
+    def test_older_claude_keeps_temperature(self):
+        assert _supports_temperature("anthropic/claude-sonnet-4-5") is True
+
+    def test_defaults_are_listed_models(self):
+        from hunknote.config import AVAILABLE_MODELS, DEFAULT_MODEL, DEFAULT_PROVIDER
+
+        assert DEFAULT_MODEL in AVAILABLE_MODELS[DEFAULT_PROVIDER]

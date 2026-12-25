@@ -113,7 +113,7 @@ Change provider or model:
 hunknote config set-provider google
 
 # Or specify model directly
-hunknote config set-provider anthropic --model claude-sonnet-4-20250514
+hunknote config set-provider anthropic --model claude-sonnet-5-6
 ```
 
 Update API keys:
@@ -137,7 +137,7 @@ Alternatively, you can manually edit `~/.hunknote/config.yaml`:
 
 ```yaml
 provider: google
-model: gemini-2.0-flash
+model: gemini-3.5-flash-lite
 max_tokens: 1500
 temperature: 0.3
 editor: gedit  # Optional: preferred editor for -e flag
@@ -194,13 +194,13 @@ Or create a `.env` file in your project root.
 
 | Provider | Models | API Key Variable |
 |----------|--------|------------------|
-| **Anthropic** | claude-sonnet-4-20250514, claude-3-5-sonnet-latest, claude-3-5-haiku-latest, claude-3-opus-latest | `ANTHROPIC_API_KEY` |
-| **OpenAI** | gpt-4.1, gpt-4.1-mini, gpt-4.1-nano, gpt-4o, gpt-4o-mini, gpt-4-turbo | `OPENAI_API_KEY` |
-| **Google** | gemini-3-pro-preview, gemini-2.5-pro, gemini-3-flash-preview, gemini-2.5-flash, gemini-2.5-flash-lite, gemini-2.0-flash, gemini-2.0-flash-lite | `GOOGLE_API_KEY` |
-| **Mistral** | mistral-large-latest, mistral-medium-latest, mistral-small-latest, codestral-latest | `MISTRAL_API_KEY` |
-| **Cohere** | command-r-plus, command-r, command | `COHERE_API_KEY` |
-| **Groq** | llama-3.3-70b-versatile, llama-3.1-8b-instant, mixtral-8x7b-32768 | `GROQ_API_KEY` |
-| **OpenRouter** | 200+ models (anthropic/claude-sonnet-4, openai/gpt-4o, google/gemini-2.0-flash-exp, meta-llama/llama-3.3-70b-instruct, deepseek/deepseek-chat, qwen/qwen-2.5-72b-instruct, etc.) | `OPENROUTER_API_KEY` |
+| **Anthropic** | claude-haiku-5-5, claude-sonnet-5-6, claude-opus-5-6, claude-fable-5-2 | `ANTHROPIC_API_KEY` |
+| **OpenAI** | gpt-6-luna, gpt-6.1-terra, gpt-6.2-sol, gpt-6.3-astra | `OPENAI_API_KEY` |
+| **Google** | gemini-3.5-flash-lite, gemini-3.8-flash, gemini-helium, gemini-4-neon, gemini-4-carbon | `GOOGLE_API_KEY` |
+| **Mistral** | mistral-5-flash, mistral-5-nano, mistral-small-latest, mistral-large-4-0 | `MISTRAL_API_KEY` |
+| **Cohere** | command-a-plus-05-2026 | `COHERE_API_KEY` |
+| **Groq** | openai/gpt-oss-20b, openai/gpt-oss-120b | `GROQ_API_KEY` |
+| **OpenRouter** | 200+ models (anthropic/claude-sonnet-5.6, openai/gpt-6-luna, google/gemini-helium, mistralai/mistral-5-flash, deepseek/deepseek-v4.1-flash, qwen/qwen4-35b-a3b, etc.) | `OPENROUTER_API_KEY` |
 
 ## Usage
 
@@ -353,7 +353,7 @@ hunknote config set-key anthropic
 
 # Change provider and model
 hunknote config set-provider google
-hunknote config set-provider anthropic --model claude-sonnet-4-20250514
+hunknote config set-provider anthropic --model claude-sonnet-5-6
 
 # List available providers
 hunknote config list-providers

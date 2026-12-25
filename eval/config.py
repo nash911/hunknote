@@ -19,7 +19,7 @@ SUITES: dict[str, list[str]] = {
 # Default agent configuration
 DEFAULT_AGENT_CONFIG: dict = {
     "provider": "google",
-    "model": "gemini-2.5-flash",
+    "model": "gemini-3.5-flash-lite",
     "max_retries": 2,
     "max_commits": 8,
     "use_agent": True,  # When True, use Compose Agent (not yet implemented)
@@ -29,7 +29,7 @@ DEFAULT_AGENT_CONFIG: dict = {
 DEFAULT_JUDGE_CONFIG: dict = {
     "enabled": False,
     "provider": "google",
-    "model": "gemini-2.0-flash",
+    "model": "gemini-3.5-flash-lite",
 }
 
 # Scoring weights

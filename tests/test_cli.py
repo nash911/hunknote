@@ -371,7 +371,7 @@ class TestConfigSetProviderCommand:
         """Test setting provider with model specified."""
         mock_set = mocker.patch("hunknote.cli.config.global_config.set_provider_and_model")
 
-        result = runner.invoke(app, ["config", "set-provider", "anthropic", "--model", "claude-sonnet-4-20250514"])
+        result = runner.invoke(app, ["config", "set-provider", "anthropic", "--model", "claude-sonnet-5-6"])
 
         assert result.exit_code == 0
         assert "anthropic" in result.output.lower()

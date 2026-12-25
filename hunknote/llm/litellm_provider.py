@@ -5,13 +5,13 @@ interface to Anthropic, OpenAI, Google Gemini, Mistral, Cohere, Groq,
 OpenRouter, and 100+ other providers.
 
 LiteLLM model name format per provider:
-  - Anthropic:   "anthropic/<model>"        (e.g. anthropic/claude-sonnet-4-20250514)
-  - OpenAI:      "openai/<model>"           (e.g. openai/gpt-4o) — prefix optional
-  - Google:      "gemini/<model>"           (e.g. gemini/gemini-2.0-flash)
-  - Mistral:     "mistral/<model>"          (e.g. mistral/mistral-large-latest)
-  - Cohere:      "cohere_chat/<model>"      (e.g. cohere_chat/command-r-plus)
-  - Groq:        "groq/<model>"             (e.g. groq/llama-3.3-70b-versatile)
-  - OpenRouter:  "openrouter/<model>"       (e.g. openrouter/anthropic/claude-sonnet-4)
+  - Anthropic:   "anthropic/<model>"        (e.g. anthropic/claude-sonnet-5-6)
+  - OpenAI:      "openai/<model>"           (e.g. openai/gpt-6-luna) — prefix optional
+  - Google:      "gemini/<model>"           (e.g. gemini/gemini-3.5-flash-lite)
+  - Mistral:     "mistral/<model>"          (e.g. mistral/mistral-small-latest)
+  - Cohere:      "cohere_chat/<model>"      (e.g. cohere_chat/command-a-plus-05-2026)
+  - Groq:        "groq/<model>"             (e.g. groq/openai/gpt-oss-120b)
+  - OpenRouter:  "openrouter/<model>"       (e.g. openrouter/anthropic/claude-sonnet-5.6)
 """
 
 import os
@@ -77,8 +77,21 @@ _THINKING_MODEL_PATTERNS = [
     "gemini-2.5-flash",
     "gemini-2.5-pro",
     "gemini-2.0-flash-thinking",
-    "gemini-3",            # future-proof for gemini-3-*
+    "gemini-3",
+    "gemini-4",
+    "gemini-helium",
     "claude-3-7-sonnet",   # Claude 3.7 extended thinking
+    "claude-fable-5",      # Claude 5 family thinks by default
+    "claude-opus-5",
+    "claude-sonnet-5",
+    "claude-haiku-5",
+    "gpt-5",
+    "gpt-6",
+    "gpt-oss",
+    "mistral-5",
+    "command-a-plus",
+    "deepseek-v4",
+    "qwen4",
     "o1",                  # OpenAI o1 reasoning
     "o3",                  # OpenAI o3 reasoning
     "o4",                  # OpenAI o4 reasoning
@@ -86,6 +99,21 @@ _THINKING_MODEL_PATTERNS = [
 
 # Multiplier for max_tokens on thinking models
 _THINKING_TOKEN_MULTIPLIER = 3
+
+# Models that reject (or do not support) a custom temperature. The parameter
+# must be omitted: litellm does not strip it for models it doesn't know yet.
+_NO_TEMPERATURE_MODEL_PATTERNS = [
+    "claude-fable-5",
+    "claude-opus-5",
+    "claude-sonnet-5",
+    "claude-haiku-5",
+    "gpt-5",
+    "gpt-6",
+    "mistral-5",
+]
+
+# OpenAI reasoning models take max_completion_tokens instead of max_tokens.
+_MAX_COMPLETION_TOKENS_MODEL_PATTERNS = ["gpt-5", "gpt-6"]
 
 
 def _build_litellm_model_name(provider: LLMProvider, model: str) -> str:
@@ -96,11 +124,11 @@ def _build_litellm_model_name(provider: LLMProvider, model: str) -> str:
         model: The model name (without prefix).
 
     Returns:
-        A litellm-compatible model string (e.g. "gemini/gemini-2.0-flash").
+        A litellm-compatible model string (e.g. "gemini/gemini-3.5-flash-lite").
     """
     prefix = _LITELLM_PREFIX.get(provider, "")
 
-    # For OpenRouter, models already have a provider/ prefix (e.g. "anthropic/claude-sonnet-4").
+    # For OpenRouter, models already have a provider/ prefix (e.g. "anthropic/claude-sonnet-5.6").
     # LiteLLM expects "openrouter/<provider>/<model>".
     if provider == LLMProvider.OPENROUTER:
         return f"{prefix}{model}"
@@ -125,6 +153,19 @@ def _is_thinking_model(model: str) -> bool:
     return any(pattern in model_lower for pattern in _THINKING_MODEL_PATTERNS)
 
 
+def _supports_temperature(model: str) -> bool:
+    """Check whether a model accepts a custom temperature.
+
+    Args:
+        model: The model name (may include litellm prefix).
+
+    Returns:
+        False if the temperature parameter must be omitted for this model.
+    """
+    model_lower = model.lower()
+    return not any(p in model_lower for p in _NO_TEMPERATURE_MODEL_PATTERNS)
+
+
 class LiteLLMProvider(BaseLLMProvider):
     """Unified LLM provider backed by litellm.
 
@@ -142,7 +183,7 @@ class LiteLLMProvider(BaseLLMProvider):
 
         Args:
             provider: The LLMProvider enum (ANTHROPIC, OPENAI, GOOGLE, etc.).
-            model: The model name (e.g. "gemini-2.0-flash", "gpt-4o").
+            model: The model name (e.g. "gemini-3.5-flash-lite", "gpt-6-luna").
             style: The commit style to use (default, blueprint, conventional, ticket, kernel).
         """
         self.provider = provider
@@ -215,6 +256,28 @@ class LiteLLMProvider(BaseLLMProvider):
             return base * _THINKING_TOKEN_MULTIPLIER
         return base
 
+    def _sampling_params(self, *, for_raw: bool = False) -> dict[str, int | float]:
+        """Build the token limit and temperature arguments for this model.
+
+        Args:
+            for_raw: If True, use the larger compose/raw token budget.
+
+        Returns:
+            Keyword arguments to pass to ``litellm.completion()``.
+        """
+        token_param = "max_tokens"
+        if self.provider == LLMProvider.OPENAI and any(
+            p in self.model.lower() for p in _MAX_COMPLETION_TOKENS_MODEL_PATTERNS
+        ):
+            token_param = "max_completion_tokens"
+
+        params: dict[str, int | float] = {
+            token_param: self._effective_max_tokens(for_raw=for_raw)
+        }
+        if _supports_temperature(self._litellm_model):
+            params["temperature"] = _config.TEMPERATURE
+        return params
+
     # ------------------------------------------------------------------
     # generate() — commit message JSON generation
     # ------------------------------------------------------------------
@@ -245,8 +308,7 @@ class LiteLLMProvider(BaseLLMProvider):
                     {"role": "system", "content": SYSTEM_PROMPT},
                     {"role": "user", "content": user_prompt},
                 ],
-                max_tokens=self._effective_max_tokens(),
-                temperature=_config.TEMPERATURE,
+                **self._sampling_params(),
                 api_key=api_key,
             )
 
@@ -321,8 +383,7 @@ class LiteLLMProvider(BaseLLMProvider):
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt},
                 ],
-                max_tokens=self._effective_max_tokens(for_raw=True),
-                temperature=_config.TEMPERATURE,
+                **self._sampling_params(for_raw=True),
                 api_key=api_key,
             )
 
