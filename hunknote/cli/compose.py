@@ -13,7 +13,6 @@ import typer
 
 from hunknote.cache import compute_context_hash
 from hunknote.git_ctx import GitError, get_repo_root, get_branch
-from hunknote.git.diff import _should_exclude_file
 from hunknote.git.status import _get_staged_files_list
 from hunknote.user_config import get_ignore_patterns
 from hunknote.llm import LLMError, MissingAPIKeyError
@@ -24,6 +23,7 @@ from hunknote.cli.utils import (
     colorize_diff,
     show_in_pager,
 )
+from hunknote.compose.staged import collect_staged_changes
 from hunknote.compose.relationships import detect_file_relationships, format_relationships_for_llm
 
 

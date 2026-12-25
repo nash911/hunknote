@@ -204,7 +204,7 @@ def _create_hunk_ref(
 
     # Generate stable ID with hash suffix for uniqueness
     content_hash = hashlib.md5(
-        "".join(lines).encode(), usedforsecurity=False
+        "".join(lines).encode("utf-8", "surrogateescape"), usedforsecurity=False
     ).hexdigest()[:6]
     stable_id = f"H{hunk_id + 1}_{content_hash}"
 

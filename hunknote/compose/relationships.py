@@ -514,7 +514,7 @@ def detect_file_relationships(
     # Build the set of changed file paths
     changed_files: set[str] = set()
     for fd in file_diffs:
-        if not fd.is_binary:
+        if not fd.is_binary and not fd.content_hidden:
             changed_files.add(fd.file_path)
 
     if len(changed_files) < 2:

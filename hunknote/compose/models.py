@@ -35,6 +35,9 @@ class HunkRef:
     new_start: int
     new_len: int
     lines: list[str]  # Raw hunk lines including +/- and context
+    # Set for whole-file entries only: the (mode, sha, path) index records that
+    # commit the staged file as it is. Mode "0" removes the path.
+    index_entries: Optional[list[tuple[str, str, str]]] = None
 
     def snippet(self, max_lines: int = 5) -> str:
         """Get a snippet of the hunk content for display."""
@@ -56,6 +59,7 @@ class FileDiff:
     is_deleted_file: bool = False
     is_renamed: bool = False
     old_path: Optional[str] = None  # For renames
+    content_hidden: bool = False  # Whole-file entry whose content is not analyzed
 
 
 class BlueprintSection(BaseModel):

@@ -39,7 +39,7 @@ def format_inventory_for_llm(
     lines = ["[HUNK INVENTORY]"]
 
     for file_diff in file_diffs:
-        if file_diff.is_binary:
+        if not file_diff.hunks and file_diff.is_binary:
             continue
 
         lines.append(f"\nFile: {file_diff.file_path}")
