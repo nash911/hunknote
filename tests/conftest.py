@@ -1,9 +1,14 @@
 """Shared test fixtures and configuration."""
 
+import os
 import tempfile
 from pathlib import Path
 
 import pytest
+
+# Typer forces colored help on GitHub Actions, which puts color codes inside option
+# names such as "--edit". It reads this once, so set it before hunknote is imported.
+os.environ["_TYPER_FORCE_DISABLE_TERMINAL"] = "1"
 
 
 @pytest.fixture
