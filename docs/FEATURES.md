@@ -463,7 +463,7 @@ Compose caches plans to avoid redundant LLM calls:
 ### Limitations
 
 - **Untracked files**: Add with `git add -N <file>` first
-- **Binary files**: Detected and skipped
+- **Whole files**: Lock files, ignored files, binaries, documents, files over 500 KB, deletions and renames are each committed whole, in a single commit
 - **Large diffs**: May hit token limits
 
 ### Examples

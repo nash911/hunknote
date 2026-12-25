@@ -477,7 +477,7 @@ hunknote compose --debug
 - **Plan-only by default**: Does not modify git state unless `--commit` is passed
 - **Pre-execution snapshot**: Saves staged state before committing for recovery
 - **Best-effort restore**: Attempts to restore previous state on failure
-- **Binary file handling**: Skips binary files with warnings
+- **Nothing staged is left out**: Lock files, ignored files, binaries, documents (`.pdf`, `.xlsx`, ...), files over 500 KB, deletions and renames are each committed whole, in a single commit. The content of lock, ignored, binary, document and large files is not sent to the LLM
 - **Untracked file warnings**: Reminds you to stage untracked files
 
 ### Compose Options
