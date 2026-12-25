@@ -28,7 +28,7 @@ jobs:
             target: linux_amd64
             asset_name: hunknote_linux_amd64
           # macOS ARM64 (Apple Silicon)
-          - os: macos-14
+          - os: macos-15
             target: darwin_arm64
             asset_name: hunknote_darwin_arm64
           # Note: Linux ARM64 and macOS Intel are not included
