@@ -389,14 +389,14 @@ hunknote ignore remove "*.log"
 
 ## Compose Mode
 
-Compose mode splits your working tree changes into a clean stack of atomic commits.
+Compose mode splits your staged changes into a clean stack of atomic commits.
 
 ### Overview
 
 Instead of one large commit, compose analyzes your changes and creates multiple focused commits:
 
 ```
-Working tree with mixed changes
+Staged mix of changes
          ↓
     hunknote compose
          ↓
@@ -422,7 +422,7 @@ hunknote compose --commit --yes
 
 ### How It Works
 
-1. **Collects changes**: Gets all tracked changes from `git diff HEAD`
+1. **Collects changes**: Reads everything you have staged. Unstaged and untracked files are left alone
 2. **Parses diff**: Breaks down into files and hunks with stable IDs
 3. **Plans commits**: LLM determines how to split changes logically
 4. **Validates plan**: Ensures all hunks are assigned, no duplicates
@@ -441,6 +441,7 @@ hunknote compose --commit --yes
 | `-j, --json` | false | Show cached plan JSON |
 | `--from-plan PATH` | | Load plan from file |
 | `--debug` | false | Show diagnostics |
+| `--show ID` | | Show the full diff of one planned commit (e.g. `--show C1`) |
 
 ### Caching
 
@@ -462,7 +463,7 @@ Compose caches plans to avoid redundant LLM calls:
 
 ### Limitations
 
-- **Untracked files**: Add with `git add -N <file>` first
+- **Staged changes only**: Stage what you want to commit first, including new files (`git add <file>`)
 - **Whole files**: Lock files, ignored files, binaries, documents, files over 500 KB, deletions and renames are each committed whole, in a single commit
 - **Large diffs**: May hit token limits
 

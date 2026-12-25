@@ -1,0 +1,6 @@
+[project]
+name = "shortlinks"
+version = "0.4.0"
+dependencies = [
+    "httpx>=0.28",
+]
