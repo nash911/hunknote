@@ -1,41 +1,46 @@
-[tool.poetry]
+[project]
 name = "hunknote"
 version = "1.9.0"
 description = "AI-powered git commit message generator with multi-LLM support"
-authors = ["Avinash Ranganath <nash911@gmail.com>"]
+authors = [{name = "Avinash Ranganath", email = "nash911@gmail.com"}]
 license = "MIT"
+license-files = ["LICENSE"]
 readme = "README.md"
-homepage = "https://github.com/nash911/hunknote"
-repository = "https://github.com/nash911/hunknote"
-documentation = "https://github.com/nash911/hunknote#readme"
+requires-python = ">=3.11,<3.15"
 keywords = ["git", "commit", "ai", "llm", "cli", "anthropic", "openai", "gemini", "commit-message", "hunknote"]
+# Poetry adds the Python version classifiers from requires-python
+dynamic = ["classifiers"]
+dependencies = [
+    "typer>=0.29.5,<0.30.0",
+    "pydantic>=2.14.4,<3.0.0",
+    "python-dotenv>=1.2.4,<2.0.0",
+    "pyyaml>=6.0.5,<7.0.0",
+    "keyring>=25.7.0,<26.0.0",
+    # Core LLM interaction library (handles all providers; no provider SDKs needed)
+    "litellm>=1.106.12,<1.107",
+]
+
+[project.urls]
+Homepage = "https://github.com/nash911/hunknote"
+Repository = "https://github.com/nash911/hunknote"
+Documentation = "https://github.com/nash911/hunknote#readme"
+
+[project.scripts]
+hunknote = "hunknote.cli:app"
+git-hunknote = "hunknote.cli:app"
+
+[tool.poetry]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: Console",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
     "Topic :: Software Development :: Version Control :: Git",
     "Topic :: Software Development :: Quality Assurance",
     "Topic :: Utilities",
 ]
 packages = [{include = "hunknote"}]
 include = ["README.md", "LICENSE"]
-
-[tool.poetry.dependencies]
-python = ">=3.11,<3.15"
-typer = "^0.29.5"
-pydantic = "^2.14.4"
-python-dotenv = "^1.2.4"
-pyyaml = "^6.0.5"
-keyring = "^25.7.0"
-# Core LLM interaction library (handles all providers; no provider SDKs needed)
-litellm = ">=1.106.12,<1.107"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^9.2.0"
@@ -48,14 +53,10 @@ scikit-learn = "^1.8.0"
 [tool.poetry.group.build.dependencies]
 pyinstaller = "^6.22.3"
 
-[tool.poetry.scripts]
-hunknote = "hunknote.cli:app"
-git-hunknote = "hunknote.cli:app"
-
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
 
 [build-system]
-requires = ["poetry-core"]
+requires = ["poetry-core>=2.2"]
 build-backend = "poetry.core.masonry.api"

@@ -41,7 +41,7 @@ pip install hunknote
 git clone <repo-url>
 cd hunknote
 
-# Install with Poetry (requires Python 3.12+)
+# Install with Poetry (requires Python 3.11+)
 poetry install
 
 # Or install in development mode with test dependencies
@@ -665,17 +665,18 @@ hunknote/
 
 ## Requirements
 
-- Python 3.12+
+- Python 3.11+
 - Git
 - API key for at least one supported LLM provider
 
 ## Dependencies
 
-- `typer` (>=0.21.0) - CLI framework
-- `pydantic` (>=2.5.0) - Data validation
+- `typer` - CLI framework
+- `pydantic` - Data validation
 - `python-dotenv` - Environment variable management
 - `pyyaml` - YAML configuration
-- LLM SDKs: `anthropic`, `openai`, `google-genai`, `mistralai`, `cohere`, `groq`
+- `keyring` - Secure API key storage
+- `litellm` - Access to all supported LLM providers
 
 ## License
 

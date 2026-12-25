@@ -1,5 +1,6 @@
 """Main CLI command for generating commit messages."""
 
+import tomllib
 from importlib.metadata import version, PackageNotFoundError
 from pathlib import Path
 from typing import Optional
@@ -60,24 +61,10 @@ def get_version() -> str:
     except PackageNotFoundError:
         # Fallback for development mode - read from pyproject.toml
         try:
-            # tomllib is available in Python 3.11+
-            import tomllib
             pyproject_path = Path(__file__).parent.parent.parent / "pyproject.toml"
-            if pyproject_path.exists():
-                with open(pyproject_path, "rb") as f:
-                    data = tomllib.load(f)
-                return data.get("tool", {}).get("poetry", {}).get("version", "unknown")
-        except ImportError:
-            # Python < 3.11, try toml package
-            try:
-                import toml
-                pyproject_path = Path(__file__).parent.parent.parent / "pyproject.toml"
-                if pyproject_path.exists():
-                    data = toml.load(pyproject_path)
-                    return data.get("tool", {}).get("poetry", {}).get("version", "unknown")
-            except ImportError:
-                pass
-        except Exception:
+            with open(pyproject_path, "rb") as f:
+                return tomllib.load(f)["project"]["version"]
+        except (OSError, KeyError, tomllib.TOMLDecodeError):
             pass
         return "unknown"
 
