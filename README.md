@@ -9,9 +9,9 @@
 
 Hunknote is a command-line tool that splits a pile of mixed changes into small, logical git commits and writes the message for each one. You see the plan before anything is committed.
 
-<!-- After recording the demo (see scripts/demo/demo.tape), uncomment:
 ![Hunknote splitting mixed changes into clean commits](https://raw.githubusercontent.com/nash911/hunknote/main/docs/assets/compose-demo.gif)
--->
+
+<sub>Real run with `gpt-6-luna`. The wait for the LLM is shortened.</sub>
 
 Say you have nine changed files: a new feature, a bug fix, a library swap, a deleted module and a README edit.
 
