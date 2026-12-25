@@ -1,6 +1,6 @@
 [project]
 name = "hunknote"
-version = "1.9.0"
+version = "1.9.1"
 description = "Split mixed changes into clean, atomic git commits with AI"
 authors = [{name = "Avinash Ranganath", email = "nash911@gmail.com"}]
 license = "MIT"
